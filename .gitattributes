@@ -1,0 +1,10 @@
+# Golden 指纹必须逐字节可比对，禁止 autocrlf 把 LF 改成 CRLF。
+tests/golden/** text eol=lf
+
+# 源代码与脚本统一 LF，避免跨平台 diff 噪声。
+*.py text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+*.csv text eol=lf
+Makefile text eol=lf

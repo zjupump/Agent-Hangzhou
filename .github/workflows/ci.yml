@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONPATH: src
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  # ------------------------------------------------------------------ 单元测试
+  unit:
+    name: 单元测试（Python ${{ matrix.python-version }}）
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: 运行测试（仅标准库，不安装任何依赖）
+        run: python -m unittest discover -s tests -t . -v
+
+  # ------------------------------------------------------------------ 架构门禁
+  architecture:
+    name: 架构门禁
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 依赖方向（下层不得 import 上层）
+        run: python scripts/check_imports.py
+      - name: 核心链路零第三方依赖
+        run: python scripts/check_zero_deps.py
+      - name: 禁止空文件入库
+        run: python scripts/check_no_empty_files.py
+      - name: 语法检查
+        run: python -m compileall -q src tests scripts
+
+  # Stage 2: check the current model against itself, not the historical v1.
+  repro:
+    name: 当前模型重复运行
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: 相同配置逐期指标与指纹一致
+        run: python scripts/verify_repro_v2.py

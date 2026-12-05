@@ -1,0 +1,8 @@
+metric,mean,sd,n
+employment_rate,0.8,0.0,5
+mean_commute,15.9677,0.2927,5
+mean_utility,8.2277,0.0937,5
+utility_gini,0.2128,0.0164,5
+dissimilarity,0.3426,0.0577,5
+mean_rent,1860.2618,17.8272,5
+vacancy,0.4375,0.0,5

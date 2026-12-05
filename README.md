@@ -1,143 +1,66 @@
-````markdown
-# Agent-Hangzhou: Geo-aware Multi-Agent Framework for Urban Innovation Ecosystem Simulation
+# Agent-Hangzhou
 
-Agent Hangzhou 是一个面向城市创新生态系统的地理感知多智能体仿真框架，结合 GIS 数据与智能体行为，支持环境感知、空间交互与实验管理。
+一个城市空间多智能体仿真命令行原型：在合成城市中，让人才选择岗位与居住地，企业招聘并调整岗位，观察就业、通勤和住房指标随时间变化。
 
-## 核心目标
+**边界：城市、人口和参数均为合成或假设值；未以杭州数据校准或验证。输出只用于演示模型机制，不能用于预测杭州或判断政策的现实效果。当前不调用大模型，也没有可运行的地图前端。**
 
-- 将城市地理环境与智能体决策融合
-- 支持杭州城市级别的空间要素：边界、POI、住房、路网、就业、机构
-- 提供统一的智能体框架与可扩展环境接口
-- 支持可配置场景与参数化实验运行
+## 示例结果
 
-## 主要特性
+![合成城市基准情景与关闭租金反馈的对照](examples/showcase/scenario_comparison.svg)
 
-- 通用 `BaseAgent` 框架
-  - 唯一 ID、角色、位置
-  - 状态、目标、偏好、学习与记忆
-  - 统一感知、决策、行动、学习循环
-  - 可重复性控制（随机种子）
+上图来自当前代码的合成示例：200 名人才、16 家企业、18 期、3 个配对种子，曲线为每期跨种子均值。两个情景仅将 `rent_feedback` 设为开启或关闭；这里没有置信区间，不能据此判断现实政策效果。完整逐期数据和每次运行的配置、指纹见 [`examples/showcase/`](examples/showcase/)；这是展示用途的小样本，不是经过校准的研究结果。
 
-- 四类基础智能体
-  - `DeveloperAgent`
-  - `EntrepreneurAgent`
-  - `InvestorAgent`
-  - `StudentAgent`
+运行以下命令可在新目录生成自己的副本（目录必须尚不存在）：
 
-- GIS 城市环境层
-  - `CityEnvironment`
-  - `SpatialDatabase`
-  - `TransportNetwork`
-  - `DynamicEnvironment`
-  - 通用 GIS 工具与空间单元定义
+```powershell
+python scripts/make_showcase.py runs/my-showcase
+```
 
-- 智能体交互模块
-  - `communication.py`
-  - `economy.py`
+## 模拟闭环
 
-- 实验与仿真管理
-  - `Simulator`
-  - `ExperimentManager`
-  - 配置驱动的场景与参数扫描
+每个周期，企业根据自身状态调整岗位；人才基于工资、匹配、通勤和住房条件求职或考虑迁居；企业筛选、人才选择并结算匹配与搬迁；城市更新租金和可达性等状态，再记录指标。主体状态及住房、岗位容量等约束在初始化和每期结束时检查。
 
-## 项目结构
+## 五分钟运行（Windows PowerShell）
 
-- `src/agents/`
-  - `base_agent.py`
-  - `developer_agent.py`
-  - `entrepreneur_agent.py`
-  - `investor_agent.py`
-  - `student_agent.py`
+需要 Python 3.11 或更高版本，无需第三方库。在本目录打开 PowerShell：
 
-- `src/environment/`
-  - `base_environment.py`
-  - `city_environment.py`
-  - `spatial_database.py`
-  - `spatial_units.py`
-  - `transport_network.py`
-  - `dynamic_environment.py`
-  - `gis_utils.py`
+```powershell
+$env:PYTHONPATH = "src"
+python -m agent_hangzhou scenarios
+python -m agent_hangzhou experiment --scenario base --steps 12 --reps 2 --seed 20261204 --out runs
+```
 
-- `src/interaction/`
-  - `communication.py`
-  - `economy.py`
+终端会显示输出目录及指纹。`manifest.json` 记录配置、种子、Python 版本、源代码哈希、Git 状态和结果指纹；情景子目录包含 `timeseries.csv`（每期指标）、`summary.csv`（预热期后的汇总）及最终人才、企业和分区状态。输出目录非空时会拒绝覆盖；重新运行请更换 `--out` 路径。默认前 6 期为预热期，`--steps` 不超过 6 时汇总表没有数据。
 
-- `src/simulation/`
-  - `experiment_manager.py`
-  - `simulator.py`
+例如运行对照情景：
 
-- `src/configuration.py`
+```powershell
+python -m agent_hangzhou experiment --scenario no_rent_feedback --steps 12 --reps 2 --seed 20261204 --out runs
+```
 
-## 环境模块说明
+这是关闭模型内部租金反馈，与 `base` 的同种子对照；结果只是合成城市中的机制演示。实验的代码、配置和种子须一并保存，不能把数字解释为现实政策影响。
 
-### CityEnvironment
-城市环境管理器，负责：
-- 加载空间数据
-- 维护 `boundaries`、`poi`、`housing`、`transport`、`employment`、`institutions`
-- 为智能体提供 `query_agent_view`、`query_location`、`query_zone`、`query_accessibility`
-- 提供业务接口：就业注册、公司注册、毕业生流动、项目分配、融资、职业机会、位置更新、跳槽
-- 推进时间步 `step()` 并执行环境动态更新
+## 验证
 
-### SpatialDatabase
-空间数据层接口，支持：
-- PostGIS 连接与关闭
-- 空间表结构创建
-- 边界、POI、路网、住房、就业、机构等导入
-- `query_point`、`query_nearest`、`query_within_radius`
-- `query_zone_by_point`、`query_travel_time`
-- CRS 处理与空间投影
+```powershell
+$env:PYTHONPATH = "src"
+python -m unittest discover -s tests -t .
+python scripts/verify_repro_v2.py
+python scripts/check_imports.py
+python scripts/check_zero_deps.py
+```
 
-### TransportNetwork
-路网与可达性模块，负责：
-- 路网加载
-- 最短路径计算
-- 出行时间估计
-- 不同交通模式支持
+重复性脚本对 8 个情景各运行两次，比较同一 Python 环境中每期指标与终态指纹；这不证明跨 Python 版本或其他平台逐位一致，也不证明模型符合现实。GitHub Actions 配置了测试，但本地通过不代表远程 CI 已运行。
 
-### DynamicEnvironment
-动态演化模块，负责：
-- 租金与房价变化
-- 就业机会变化
-- 企业生命周期演进
-- 交通供给变化
-- 政策干预与补贴事件
+## 模型版本和现状
 
-### GIS 工具
-`gis_utils.py` 提供：
-- GeoJSON 读写
-- CRS 与投影转换
-- 几何计算、距离与缓冲区生成
+当前引擎标记为 `v2-correctness-in-progress`。已修复初始化住房容量登记、关闭岗位的容量统计和延迟接受诊断消耗人才随机源；企业筛选和 offer 随机数按交互派生，企业阶段随机数按企业派生，岗位 ID 按企业分配。初始岗位总数按设定比例分配，初始状态也执行不变量检查。
 
-## 智能体模块说明
 
-### BaseAgent
-统一智能体基类，提供：
-- `perceive()`
-- `decide()`
-- `act()`
-- `learn()`
-- `step()`
-- `serialize()`
-- `snapshot()` / `restore()`
-- 随机性与可重复性控制
 
-### 四类 Agent
-- `DeveloperAgent`：项目投资、建筑开发、跳槽决策
-- `EntrepreneurAgent`：创业构团队、融资配对、公司成长
-- `InvestorAgent`：投资决策、风险分配、组合管理
-- `StudentAgent`：学习与就业选择、毕业迁移、职业机会评估
+## 资料入口
 
-## 开发与运行
+- `src/agent_hangzhou/`：仿真引擎、合成城市、行为规则、指标与命令行。
+- `tests/`：原有模型断言及 v2 修复的回归测试。
 
-1. 安装依赖
-2. 配置 `config.yaml`、PostGIS 数据库连接与空间数据路径
-3. 使用 `ExperimentManager` 加载场景并运行仿真
-
-## 未来扩展
-
-- 完善 PostGIS + OSM 数据导入流程
-- 补全路网可达性与公共交通分析
-- 加强智能体互动与经济机制
-- 增加多尺度空间单元与城市网格支持
-- 扩展实验管理与参数扫描能力
-````
+代码许可见 `LICENSE`；第三方数据及参考资料应分别核查其许可。

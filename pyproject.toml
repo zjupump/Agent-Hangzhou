@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-hangzhou"
+version = "0.0.0"
+description = "杭州城市空间背景下的人才—企业—环境多智能体仿真平台（当前为 Stage 0 骨架）"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Agent-Hangzhou contributors" }]
+keywords = ["agent-based-modeling", "urban-simulation", "gis", "accessibility", "hangzhou"]
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+
+# V0 硬约束：核心链路**零第三方依赖**。
+# 由 scripts/check_zero_deps.py 在 CI 中强制；新增运行时依赖必须先改 ADR。
+dependencies = []
+
+[project.optional-dependencies]
+# 仅开发/测试使用；Hypothesis 为 MPL-2.0，不进入运行路径。
+dev = ["pytest>=8.0", "hypothesis>=6.100"]
+# 仅 viz 层使用（静态图）。
+viz = ["matplotlib>=3.8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["agent_hangzhou*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
